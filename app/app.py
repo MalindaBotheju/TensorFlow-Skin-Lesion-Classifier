@@ -35,6 +35,17 @@ try:
 except ImportError:
     pass
 
+
+def get_config(key, default=None):
+    """Read config from Streamlit secrets (Streamlit Cloud) first, falling back
+    to environment variables (local .env). Works identically in both places."""
+    try:
+        if key in st.secrets:
+            return st.secrets[key]
+    except Exception:
+        pass
+    return os.environ.get(key, default)
+
 # ----------------------------------------------------------------------------
 # Config
 # ----------------------------------------------------------------------------
@@ -42,8 +53,8 @@ MODEL_PATH = "skin_lesion_model.pth"
 CLASS_MAP_PATH = "class_mapping.json"
 IMG_SIZE = 224
 
-DYNAMODB_TABLE = os.environ.get("DYNAMODB_TABLE", "skin_lesion_predictions")
-AWS_REGION = os.environ.get("AWS_REGION", "us-east-1")
+DYNAMODB_TABLE = get_config("DYNAMODB_TABLE", "skin_lesion_predictions")
+AWS_REGION = get_config("AWS_REGION", "us-east-1")
 
 CLASS_INFO = {
     "akiec": ("Actinic keratoses / intraepithelial carcinoma", "Pre-cancerous / cancerous — flag for review"),
@@ -67,10 +78,17 @@ st.set_page_config(page_title="Skin Lesion Classifier (Demo)", page_icon="🔬",
 def get_dynamodb_table():
     if not BOTO3_AVAILABLE:
         return None
-    if not os.environ.get("AWS_ACCESS_KEY_ID"):
+    access_key = get_config("AWS_ACCESS_KEY_ID")
+    secret_key = get_config("AWS_SECRET_ACCESS_KEY")
+    if not access_key or not secret_key:
         return None
     try:
-        dynamodb = boto3.resource("dynamodb", region_name=AWS_REGION)
+        dynamodb = boto3.resource(
+            "dynamodb",
+            region_name=AWS_REGION,
+            aws_access_key_id=access_key,
+            aws_secret_access_key=secret_key,
+        )
         return dynamodb.Table(DYNAMODB_TABLE)
     except Exception:
         return None
@@ -159,7 +177,7 @@ def predict(model, idx_to_class, device, image: Image.Image):
 # ----------------------------------------------------------------------------
 # UI
 # ----------------------------------------------------------------------------
-st.title("🔬 Skin Lesion Classifier")
+st.title("🔬 Skin Lesion Classifier — Educational Demo")
 
 st.caption(
     "Reminder: this tool is for demonstrating a CNN pipeline (portfolio/learning purposes only) "
