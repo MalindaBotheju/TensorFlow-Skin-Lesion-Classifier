@@ -49,8 +49,8 @@ def get_config(key, default=None):
 # ----------------------------------------------------------------------------
 # Config
 # ----------------------------------------------------------------------------
-MODEL_PATH = "skin_lesion_model.pth"
-CLASS_MAP_PATH = "class_mapping.json"
+MODEL_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "skin_lesion_model.pth")
+CLASS_MAP_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "class_mapping.json")
 IMG_SIZE = 224
 
 DYNAMODB_TABLE = get_config("DYNAMODB_TABLE", "skin_lesion_predictions")
